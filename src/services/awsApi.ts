@@ -1,4 +1,5 @@
 import { toast } from "sonner";
+import { firebaseService } from "./firebaseService";
 
 export interface GroupData {
   [custId: string]: {
@@ -34,10 +35,13 @@ export class AwsApiService {
   // -------------------------------
   public async makeRequest<T>(params: Record<string, string>): Promise<T> {
     try {
-      const queryParams = new URLSearchParams(params).toString();
+      // Enc=2: the API encrypts at rest with a per-user key and returns plain
+      // values to the signed-in caller, whose Firebase ID token it verifies.
+      const queryParams = new URLSearchParams({ ...params, Enc: "2" }).toString();
       const url = `${this.baseUrl}?${queryParams}`;
 
-      const response = await fetch(url);
+      const token = await firebaseService.getIdToken();
+      const response = await fetch(url, token ? { headers: { Authorization: `Bearer ${token}` } } : undefined);
 
       if (!response.ok) {
         const errorText = await response.text();
@@ -58,10 +62,19 @@ export class AwsApiService {
   // -------------------------------
   /**
    * Makes a single POST request to the server function to decrypt an array of values.
+   * Values that aren't legacy ciphertext (the API now returns plain numbers)
+   * pass straight through without a round trip.
    */
-  private async decryptBatchServerSide(encryptedValues: string[]): Promise<(string | null)[]> {
-    if (encryptedValues.length === 0) return [];
+  private async decryptBatchServerSide(values: string[]): Promise<(string | null)[]> {
+    const encryptedValues = values.filter((v) => typeof v === "string" && v.includes("^"));
+    if (encryptedValues.length === 0) return values.map((v) => (v == null ? null : String(v)));
+    const decrypted = await this.decryptLegacyBatch(encryptedValues);
+    let next = 0;
+    return values.map((v) => (typeof v === "string" && v.includes("^") ? decrypted[next++] : v == null ? null : String(v)));
+  }
 
+  /** Legacy shared-key values only; remove with the /decrypt-group-data function. */
+  private async decryptLegacyBatch(encryptedValues: string[]): Promise<(string | null)[]> {
     try {
       const res = await fetch("/decrypt-group-data", {
         method: "POST",

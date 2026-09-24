@@ -52,6 +52,16 @@ class FirebaseService {
     }
   }
 
+  /** Firebase ID token for API calls (refreshed automatically), or null if signed out. */
+  async getIdToken(): Promise<string | null> {
+    try {
+      return (await auth.currentUser?.getIdToken()) ?? null;
+    } catch (error) {
+      console.error("Could not get ID token:", error);
+      return null;
+    }
+  }
+
   getCurrentUser(): AuthUser | null {
     const user = auth.currentUser;
     
