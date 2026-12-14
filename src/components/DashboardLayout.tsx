@@ -16,6 +16,7 @@ import {
   Droplets,
   Heart,
   ShieldCheck,
+  Megaphone,
 } from "lucide-react";
 
 type SidebarNavItem = {
@@ -60,6 +61,12 @@ const sidebarNavItems: SidebarNavItem[] = [
     title: "Admin",
     href: "/dashboard/admin",
     icon: ShieldCheck,
+    roles: ['admin'],
+  },
+  {
+    title: "Announcements",
+    href: "/dashboard/announcements",
+    icon: Megaphone,
     roles: ['admin'],
   },
   {

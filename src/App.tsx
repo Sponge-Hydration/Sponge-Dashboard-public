@@ -14,6 +14,7 @@ import Nurses from "./pages/Nurses";
 import MyHydration from "./pages/MyHydration";
 import Family from "./pages/Family";
 import Admin from "./pages/Admin";
+import Announcements from "./pages/Announcements";
 import Login from "./pages/Login";
 
 const queryClient = new QueryClient();
@@ -74,6 +75,16 @@ const AppRoutes = () => (
         <AuthGuard>
           <RoleGuard allowedRoles={['admin']}>
             <Admin />
+          </RoleGuard>
+        </AuthGuard>
+      }
+    />
+    <Route
+      path="/dashboard/announcements"
+      element={
+        <AuthGuard>
+          <RoleGuard allowedRoles={['admin']}>
+            <Announcements />
           </RoleGuard>
         </AuthGuard>
       }
